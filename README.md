@@ -1,4 +1,4 @@
-# TaskFlow: лабораторная работа 7: первый GET /tasks
+# TaskFlow: лабораторная работа 8: SQLite и ORM
 
 Это снимок учебного проекта на соответствующем этапе. Разработка продолжается в ветке `feature/api`. Он выполняет сокращённый учебный объём методичек 7–13; полный ранний проектный замысел реализован не целиком.
 
@@ -6,6 +6,7 @@
 
 ```bash
 ./setup.sh
+venv/Scripts/python.exe backend/seed.py
 venv/Scripts/python.exe backend/app.py
 ```
 
@@ -13,6 +14,7 @@ venv/Scripts/python.exe backend/app.py
 
 ```bash
 ./setup.sh
+venv/bin/python backend/seed.py
 venv/bin/python backend/app.py
 ```
 
