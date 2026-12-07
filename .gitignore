@@ -3,10 +3,12 @@ venv/
 __pycache__/
 *.pyc
 .env
-.vscode/
 .DS_Store
 *.sqlite
 *.db
 .pytest_cache/
+app.log
+
+.vscode/
 
 .taskflow_training_kit

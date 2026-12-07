@@ -1,3 +1,4 @@
+import logging
 import os
 from pathlib import Path
 
@@ -5,6 +6,7 @@ from flask import Flask, jsonify, request
 
 from sqlalchemy.exc import IntegrityError
 
+from auth import auth_bp, bcrypt
 from models import Comment, Project, Task, db
 
 app = Flask(__name__)
@@ -14,6 +16,16 @@ app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
 )
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db.init_app(app)
+bcrypt.init_app(app)
+app.register_blueprint(auth_bp)
+
+log_path = Path(os.getenv("TASKFLOW_LOG_PATH", str(Path(__file__).resolve().parents[1] / "app.log")))
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s",
+    handlers=[logging.FileHandler(log_path, encoding="utf-8"), logging.StreamHandler()],
+)
+app.logger.info("TaskFlow started")
 
 
 def init_database():
@@ -185,6 +197,18 @@ def get_comments(task_id):
     if task is None:
         return error("task not found", 404)
     return jsonify([{"id": comment.id, "text": comment.text} for comment in task.comments])
+
+
+@app.errorhandler(404)
+def not_found(_error):
+    return jsonify({"error": "not found"}), 404
+
+
+@app.errorhandler(500)
+def server_error(_error):
+    db.session.rollback()
+    app.logger.exception("Unhandled server error")
+    return jsonify({"error": "internal server error"}), 500
 
 
 if __name__ == "__main__":
