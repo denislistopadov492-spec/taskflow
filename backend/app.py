@@ -42,7 +42,7 @@ init_database()
 
 @app.get("/tasks")
 def get_tasks():
-    # Lab 09: shared task endpoint comment.
+    # Lab 09: return tasks as JSON.
     tasks = Task.query.order_by(Task.id).all()
     return jsonify([task_to_dict(task) for task in tasks])
 
