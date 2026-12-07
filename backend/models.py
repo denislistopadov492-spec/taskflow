@@ -33,8 +33,17 @@ class Task(db.Model):
     created_at = db.Column(db.DateTime, server_default=db.func.now())
     updated_at = db.Column(db.DateTime, server_default=db.func.now(), nullable=False)
     project = db.relationship("Project", back_populates="tasks")
+    comments = db.relationship("Comment", backref="task", cascade="all, delete-orphan")
 
     __table_args__ = (
         db.Index("idx_tasks_status", "status"),
         db.Index("idx_tasks_project", "project_id"),
     )
+
+
+class Comment(db.Model):
+    __tablename__ = "comments"
+
+    id = db.Column(db.Integer, primary_key=True)
+    text = db.Column(db.String(300), nullable=False)
+    task_id = db.Column(db.Integer, db.ForeignKey("tasks.id"), nullable=False)

@@ -3,7 +3,9 @@ from pathlib import Path
 
 from flask import Flask, jsonify, request
 
-from models import Project, Task, db
+from sqlalchemy.exc import IntegrityError
+
+from models import Comment, Project, Task, db
 
 app = Flask(__name__)
 app.json.ensure_ascii = False
@@ -134,5 +136,56 @@ def delete_task(task_id):
     return "", 204
 
 
+@app.post("/projects")
+def create_project():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return error("JSON object is required", 400)
+    name = data.get("name")
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 120:
+        return error("name must contain 1 to 120 characters", 400)
+    project = Project(name=name.strip())
+    db.session.add(project)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return error("project name already exists", 409)
+    return jsonify({"id": project.id, "name": project.name}), 201
+
+
+@app.get("/projects/<int:project_id>/tasks")
+def project_tasks(project_id):
+    project = db.session.get(Project, project_id)
+    if project is None:
+        return error("project not found", 404)
+    return jsonify([task_to_dict(task) for task in project.tasks])
+
+
+@app.post("/tasks/<int:task_id>/comments")
+def add_comment(task_id):
+    task = db.session.get(Task, task_id)
+    if task is None:
+        return error("task not found", 404)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return error("JSON object is required", 400)
+    text = data.get("text")
+    if not isinstance(text, str) or not text.strip() or len(text.strip()) > 300:
+        return error("text must contain 1 to 300 characters", 400)
+    comment = Comment(text=text.strip(), task_id=task_id)
+    db.session.add(comment)
+    db.session.commit()
+    return jsonify({"id": comment.id, "text": comment.text}), 201
+
+
+@app.get("/tasks/<int:task_id>/comments")
+def get_comments(task_id):
+    task = db.session.get(Task, task_id)
+    if task is None:
+        return error("task not found", 404)
+    return jsonify([{"id": comment.id, "text": comment.text} for comment in task.comments])
+
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=os.getenv("TASKFLOW_DEBUG", "0") == "1")
